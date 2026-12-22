@@ -39,10 +39,41 @@ export function jouer(post) {
     init(); ac.resume(); if (cur?.post.id === post.id) return stop(); stop();
     const b = ac.createGain(); b.gain.value = .55; b.connect(out); cur = { post, b, t0: ac.currentTime }; prevenir();
     if (post.url) { el = new Audio(post.url); el.loop = true; ac.createMediaElementSource(el).connect(b); el.play().catch(stop); return; }
+    timer = sequence(post, b);
+}
+
+/* --- plusieurs sons à la fois : le courant et le ciel mélangent des voix indépendantes --- */
+// voix(post, depuis) : volume(v), timbre(0 à 1), position(), couper()
+export function voix(post, depuis = 0) {
+    init(); ac.resume(); const b = ac.createGain(), f = ac.createBiquadFilter(), D = () => duree(post) || 1e9; b.gain.value = 0; f.type = "lowpass"; f.frequency.value = 900; b.connect(f).connect(out);
+    const pas = post.url ? 0 : 60 / BPM[post.genre] / 4, i0 = pas ? Math.floor(depuis / pas) : 0, t0 = ac.currentTime - (pas ? i0 * pas : 0); let id = 0, a = null;
+    if (post.url) { a = new Audio(post.url); a.loop = true; ac.createMediaElementSource(a).connect(b); a.currentTime = depuis; a.play().catch(() => { }); } else id = sequence(post, b, i0);
+    return { post, volume: (v, d = .12) => b.gain.setTargetAtTime(v * .55, ac.currentTime, d), timbre: (k, d = .1) => f.frequency.setTargetAtTime(420 * 2 ** (k * 5.4), ac.currentTime, d), position: () => (a ? a.currentTime : (ac.currentTime - t0) % D()), couper: (d = .15) => { clearInterval(id); b.gain.setTargetAtTime(0, ac.currentTime, d); setTimeout(() => { a?.pause(); b.disconnect(); f.disconnect(); }, d * 6000); } };
+}
+// boucles des duos : couches = [{ k: "beat" | "bass" | "keys", s: [16 pas], r: racine }]
+export function boucle(couches, bpm = 100, surPas) {
+    init(); ac.resume(); const b = ac.createGain(); b.gain.value = .6; b.connect(out); const pas = 60 / bpm / 4; let i = 0, t = ac.currentTime + .08;
+    const id = setInterval(() => { while (t < ac.currentTime + .18) { const s = i % 16; for (const c of couches()) { const v = c.s[s]; if (!v) continue; if (c.k === "beat") { if (v & 1) osc(b, "sine", 150, t, .9, .25, .001, 0, 44); if (v & 2) { bruit(b, t, .35, .13, 1500); osc(b, "triangle", 190, t, .2, .1); } if (v & 4) bruit(b, t, .12, .05, 8000); } if (c.k === "bass") osc(b, "sawtooth", hz(33 + v), t, .3, .28, .005, 620); if (c.k === "keys") { osc(b, "triangle", hz(57 + v), t, .16, .7, .006, 2600); osc(b, "sine", hz(69 + v), t, .05, .9, .01); } } const q = s; setTimeout(() => surPas?.(q), Math.max(0, (t - ac.currentTime) * 1000)); i++; t += pas; } }, 50);
+    return () => { clearInterval(id); b.gain.setTargetAtTime(0, ac.currentTime, .05); setTimeout(() => b.disconnect(), 500); };
+}
+// un son court quand on fait résonner un passage
+export function resonner(k) { if (!ac) return; osc(out, "sine", hz(69 + [0, 3, 7, 10, 12][Math.min(4, Math.floor(k * 5))]), ac.currentTime, .05, .5, .02); }
+// silhouette d'un morceau : [graves, aigus] entre 0 et 1, calculée avec les mêmes règles que le son
+const formes = new Map();
+export function forme(post, n = 640) {
+    if (formes.has(post.id)) return formes.get(post.id); if (post.forme) return post.forme;
+    const G = new Float32Array(n), A = new Float32Array(n), k = post.seed, doux = post.genre === "Ambient" ? .55 : post.genre === "Lo-fi" ? .72 : 1; for (let j = 0; j < n; j++) { const u = j / n, m = Math.floor(u * 32), ph = (u * 32) % 1, sec = [.35, .55, .8, 1, .45, .9, 1, .6][Math.floor(m / 4)], h = (x) => { const v = Math.sin(x * 127.1 + k * 311.7) * 43758.5; return v - Math.floor(v); }, bat = post.genre === "Ambient" ? .6 + .4 * Math.sin(u * 40 + k) : .45 + .55 * (1 - ((ph * 4) % 1)) ** 1.4; G[j] = Math.min(1, sec * bat * (.72 + .28 * h(j)) * doux); A[j] = Math.min(1, (m < 2 ? .35 : 1) * sec * (.3 + .7 * h(j * 1.7 + 9)) * (.6 + .4 * Math.sin(u * 70 + k * 2)) * doux + .08); }
+    const f = [G, A]; formes.set(post.id, f); return f;
+}
+// place d'un morceau dans le ciel : x = calme → vif, y = nuit → jour
+export const place = (p) => { const e = { Ambient: .08, "Lo-fi": .24, House: .52, Techno: .72, Trap: .62, "Future bass": .74, "Drum and bass": .93 }[p.genre] ?? .5, c = { Ambient: .42, "Lo-fi": .60, House: .84, Techno: .12, Trap: .28, "Future bass": .86, "Drum and bass": .40 }[p.genre] ?? .5, s = p.seed || 1; return [Math.min(.97, Math.max(.03, e + ((s * 37) % 17 - 8) / 95)), Math.min(.95, Math.max(.05, c + ((s * 53) % 19 - 9) / 75))]; };
+export const tempo = (p) => BPM[p.genre] || 120;
+
+function sequence(post, b, depart = 0) {
     const k = post.seed, pas = 60 / BPM[post.genre] / 4, r = 45 + (k * 5) % 12, acc = [[0, 3, 7, 10], [8, 12, 15, 19], [3, 7, 10, 14], [10, 14, 17, 20]], ordre = [[0, 1, 2, 3], [0, 2, 1, 3], [0, 3, 1, 2]][k % 3];
     const mel = Array.from({ length: 16 }, (_, j) => ((k * 7 + j * j * 3) % 5 < 3 ? [0, 3, 5, 7, 10, 12][(k * 3 + j * 5) % 6] : null));
-    let i = 0, t = ac.currentTime + .06;
-    timer = setInterval(() => {
+    let i = depart, t = ac.currentTime + .06;
+    return setInterval(() => {
         while (t < ac.currentTime + .18) {
             const s = i % 16, ba = i >> 4, A = acc[ordre[ba % 4]], plein = ba % 16 >= 2, q = post.genre;
             const kick = () => osc(b, "sine", 150, t, .95, .26, .001, 0, 42), sn = () => { bruit(b, t, .42, .14, 1500); osc(b, "triangle", 190, t, .25, .1); }, hh = (p = .13, d = .04) => bruit(b, t, p, d, 8000);

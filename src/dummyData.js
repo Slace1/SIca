@@ -24,7 +24,18 @@ export const Posts = [
     { id: "p7", userId: 7, date: "2 days ago", title: "Verre pilé", genre: "Trap", seed: 4, desc: "Looking for a voice on this one.", like: 35, comment: 21 },
     { id: "p8", userId: 5, date: "3 days ago", title: "Confettis", genre: "Future bass", seed: 11, desc: "The happy one of the EP.", like: 22, comment: 2 },
     { id: "p9", userId: 4, date: "1 week ago", title: "Sous le givre", genre: "Ambient", seed: 12, desc: "Play it when it snows.", like: 58, comment: 6 },
+    { id: "p10", userId: 2, date: "1 week ago", title: "Balcon", genre: "House", seed: 8, desc: "Written with the window open.", like: 41, comment: 5 },
+    { id: "p11", userId: 3, date: "1 week ago", title: "Buée", genre: "Lo-fi", seed: 9, desc: "The kettle is in it. Listen at the start.", like: 52, comment: 8 },
+    { id: "p12", userId: 1, date: "2 weeks ago", title: "Sous-station", genre: "Techno", seed: 13, desc: "Made for one room, played in none.", like: 19, comment: 2 },
+    { id: "p13", userId: 7, date: "2 weeks ago", title: "Ongles rouges", genre: "Trap", seed: 10, desc: "The beat is done, the words are not.", like: 30, comment: 11 },
+    { id: "p14", userId: 6, date: "3 weeks ago", title: "Mille pattes", genre: "Drum and bass", seed: 14, desc: "Too many legs, all on time.", like: 25, comment: 4 },
+    { id: "p15", userId: 5, date: "3 weeks ago", title: "Queue de comète", genre: "Future bass", seed: 15, desc: "Slow start, big sky.", like: 48, comment: 7 },
+    { id: "p16", userId: 4, date: "1 month ago", title: "Phare", genre: "Ambient", seed: 16, desc: "One light, every twelve seconds.", like: 66, comment: 9 },
 ];
+// Échos : ce que des auditeurs ont écrit, et à quel moment du morceau (0 à 1)
+export const Echos = { p1: [[.36, "here. HERE."], [.7, "my cat left the room"]], p2: [[.2, "smells like June"], [.55, "bass is fine, keep it"]], p3: [[.3, "is that a gull?"], [.62, "i stopped working"]], p4: [[.42, "no mercy, confirmed"]], p5: [[.15, "homework: not done"], [.5, "third time tonight"]], p6: [[.4, "missed my stop"]], p7: [[.33, "i have a voice for this"], [.78, "same, call me"]], p8: [[.45, "confetti everywhere"]], p9: [[.25, "it snowed. it worked."]], p10: [[.5, "neighbours are dancing"]], p11: [[.06, "the kettle!"], [.6, "warm"]], p12: [[.35, "play it in my kitchen"]], p13: [[.48, "wait for it"]], p14: [[.52, "how many legs"]], p15: [[.4, "big sky indeed"]], p16: [[.31, "counted twelve. true."]] };
+// Résonances : moments où des auditeurs ont appuyé, et combien de temps (0 à 1)
+export const Resonances = (p) => { const r = [], n = Math.round((p.like || 0) / 4), h = (x) => { const v = Math.sin(x * 91.7 + (p.seed || 1) * 47.3) * 9301; return v - Math.floor(v); }; for (let i = 0; i < n; i++) { const c = [.36, .5, .72][Math.floor(h(i) * 3)]; r.push([Math.min(.98, Math.max(.02, c + (h(i + 50) - .5) * .16)), .25 + .75 * h(i + 99)]); } return r; };
 export const ProjectsData = [
     { id: 1, userId: 5, date: "2 days ago", title: "Vocals for a future bass drop", desc: "Everything is ready except eight bars of singing. Any language, phone recording is fine for the demo.", need: "Voice", votes: 14 },
     { id: 2, userId: 2, date: "3 days ago", title: "Mix and master, 4 tracks", desc: "Clean stems, organic house. Can trade for visuals.", need: "Mix", votes: 9 },
