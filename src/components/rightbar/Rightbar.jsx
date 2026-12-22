@@ -1,28 +1,30 @@
 import "./rightbar.css"
-import { Users } from "../../dummyData"
 import Online from "../online/Online"
-import { Info, LocationCity, BurstMode, Description } from "@material-ui/icons"
+import { Info, LocationCity, BurstMode, Description, CardGiftcard } from "@mui/icons-material"
+import { Users, Posts, qui } from "../../dummyData"
+import Avatar from "../Avatar"
 
 
-export default function Rightbar({ profile }) {
-    const DP = process.env.REACT_APP_DOSSIER_PUBLIC;
+export default function Rightbar({ profile, user }) {
     const HomeRightBar = () => {
         return (
             <>
                 <div className="rightbarHome">
                     <div className="rightbarWrapper">
                         <div className="birthdayContainer">
-                            <img src="assets/gift.png" alt="" className="birthdayImg" />
+                            <CardGiftcard htmlColor="#d851c6" className="birthdayImg" />
                             <span className="birthdayText">
-                                <b>PA</b> and <b>3 others friends</b> have a birthday today
+                                <b>Kanel</b> and <b>2 other friends</b> have a birthday today
                             </span>
                         </div>
                     </div>
 
-                    <img src="assets/log.jfif" alt="" className="rightbarAd" />
+                    <a href="#events" className="rightbarAd" aria-label="Blind listening night, see the events">
+                        <svg viewBox="0 0 300 220" width="100%"><defs><linearGradient id="rad" x2="1" y2="1"><stop stopColor="#8cd0ef" /><stop offset="1" stopColor="#d380c8" /></linearGradient></defs><rect width="300" height="220" rx="16" fill="url(#rad)" /><path d="M0 130Q40 70 80 130T160 130T240 130T320 130" fill="none" stroke="#fff" strokeWidth="5" /><path d="M0 140Q40 200 80 140T160 140T240 140T320 140" fill="none" stroke="#CE1B5F" strokeWidth="4" /><text x="20" y="46" fontFamily="Kalam" fontWeight="700" fontSize="28" fill="#0d2f42">Blind listening night</text><text x="20" y="202" fontFamily="Kalam" fontSize="19" fill="#0d2f42">Ten tracks, no names, one vote</text></svg>
+                    </a>
                     <h4 className="rightbarTitle">Online Friends</h4>
                     <ul className="rightbarFriendList">
-                        {Users.map(u => (
+                        {Users.slice(0, 5).map(u => (
                             <Online key={u.id} user={u} />
                         ))}
                     </ul>
@@ -46,28 +48,29 @@ export default function Rightbar({ profile }) {
                                 <div className="rightbarInfoItem">
                                     <LocationCity htmlColor="#33BAFF" className="shareIcon" />
                                     <span className="rightbarInfoKey">City:</span>
-                                    <span className="rightbarInfoValue">New-York</span>
+                                    <span className="rightbarInfoValue">{user.city}</span>
                                 </div>
                                 <div className="rightbarInfoItem">
                                     <BurstMode htmlColor="#33BAFF" className="shareIcon" />
                                     <span className="rightbarInfoKey">From:</span>
-                                    <span className="rightbarInfoValue">Madrid</span>
+                                    <span className="rightbarInfoValue">{user.from}</span>
                                 </div>
                                 <div className="rightbarInfoItem">
                                     <Description htmlColor="#33BAFF" className="shareIcon" />
                                     <span className="rightbarInfoKey">Description:</span>
-                                    <span className="rightbarInfoValue">I make electronic music, and i love progressive house and future bass</span>
+                                    <span className="rightbarInfoValue">{user.bio || user.desc}</span>
                                 </div>
                             </div>
                         </div>
                     </div>
                     <h4 className="rightbarTitle">Favorite Artists</h4>
                     <div className="rightbarFollowings">
-                        <div className="rightbarFollowing">
-                            <img src="https://www.revealedrecordings.com/uploads/image/624109e6f4d6ff5aaa69b8ab.jpg" alt="" className="rightbarFollowingImg" />
-
-                            <span className="rightbarFollowingName">Hardwell</span>
-                        </div>
+                        {[...new Set(Posts.map(p => p.userId))].filter(i => i !== user.id).slice(0, 4).map(i => (
+                            <a className="rightbarFollowing" key={i} href={"#profile-" + i}>
+                                <Avatar user={qui(i)} className="rightbarFollowingImg" />
+                                <span className="rightbarFollowingName">{qui(i).username}</span>
+                            </a>
+                        ))}
                     </div>
                 </div>
             </>

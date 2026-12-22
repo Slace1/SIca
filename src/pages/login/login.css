@@ -1,30 +1,31 @@
-.register{
+
+.login{
     width: 100vw;
     height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: url("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT-ORnMoGq5GQzXFF7nk6qKvcACvNUFDjRGQg&usqp=CAU") no-repeat center center fixed; 
+    background: var(--nuages); 
     -webkit-background-size: cover;
     -moz-background-size: cover;
     -o-background-size: cover;
     background-size: cover;
 }
 
-.registerWrapper{
+.loginWrapper{
     width: 70%;
     height: 70%;
     display: flex;
 }
 
-.registerRight,.registerLeft{
+.loginRight,.loginLeft{
     flex: 1;
     display: flex;
     flex-direction: column;
     justify-content: center;
 }
 
-.registerLogo{
+.loginLogo{
     font-size: 50px;
     font-weight: 800;
     color : #8cd0ef;
@@ -33,12 +34,13 @@
 
 }
 
-.registerDesc{
+.loginDesc{
     font-size: 24px;
+    
 }
 
-.registerBox{
-    height: 400px;
+.loginBox{
+    height: 300px;
     padding: 20px;
     background-color: white;
     border-radius: 10px;
@@ -47,7 +49,7 @@
     justify-content: space-between;
 }
 
-.registerInput{
+.loginInput{
     height: 50px;
     border-radius: 10px;
     border : 1px solid grey;
@@ -55,11 +57,11 @@
     padding-left: 20px;
 }
 
-.registerInput:focus{
+.loginInput:focus{
     outline: none;
 }
 
-.registerButton{
+.loginButton{
     height: 50px;
     border-radius: 10px;
     border: none;
@@ -69,22 +71,20 @@
     font-weight: 500;
     cursor: pointer;
 }
-
-
-.registerButton:Hover{
+.loginButton:Hover{
     background-color: #3ab3eb;
 }
-.registerLogo:Hover{
+.loginLogo:Hover{
     color: #3ab3eb;
 }
-.registerForgot{
+.loginForgot{
     text-align: center;
     color:#8cd0ef;
 }
-.registerForgot:hover{
+.loginForgot:hover{
     text-decoration: underline;
 }
-.registerRegisterButton{
+.loginRegisterButton{
     width: 60%;
     align-self: center;
     height: 50px;
@@ -96,8 +96,7 @@
     font-weight: 500;
     cursor: pointer;
 }
-
-.registerRegisterButton:hover{
+.loginRegisterButton:hover{
     background-color: #d851c6 ;
 }
 
@@ -111,5 +110,3 @@
     border-bottom-left-radius: 50px;
     align-self: center;
 }
-
-
