@@ -1,3 +1,23 @@
 node_modules
 dist
+livraison
 .env
+.env.*
+!.env.example
+serveur/donnees
+*.db
+*.db-wal
+*.db-shm
+*.log
+.DS_Store
+# aucun son dans le dépôt : les morceaux de démonstration sont calculés
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+*.aiff
+
+# notes de travail
+ETAT.md
+NOTES.md

@@ -1,0 +1,16 @@
+// SICA, l'application. Quatre lieux : le courant, le ciel, l'atelier, le disque.
+import { useEffect, useState } from "react"; import Courant, { enCours } from "./Courant.jsx"; import Ciel from "./Ciel.jsx"; import Atelier from "./Atelier.jsx"; import Duo, { Duos } from "./Duo.jsx"; import Disque from "./Disque.jsx"; import Depot from "./Depot.jsx"; import Arbre from "./Arbre.jsx"; import Resonance from "./Resonance.jsx"; import Brouillons from "./Brouillons.jsx"; import Contrat, { Contrats } from "./Contrat.jsx"; import Fredonner from "./Fredonner.jsx"; import Veillee from "./Veillee.jsx"; import Reglages from "./Reglages.jsx"; import Icone from "./Icones.jsx"; import { t } from "../textes/t.js"; import { courant } from "../son/lecteur.js"; import { aller } from "../donnees/catalogue.js"; import { useVeillee } from "../donnees/veillee.js"; import "./app.css";
+const LIEUX = [["courant", "Courant"], ["ciel", "Ciel"], ["atelier", "Atelier"], ["disque", "Disque"]], ATELIER = ["atelier", "duos", "duo", "brouillons", "resonance", "contrats", "contrat", "arbre"];
+export default function Coquille({ page, tour }) {
+    const [k, ...r] = page.split("-"), id = r[0], [nuit, setNuit] = useState(false), [feuille, setFeuille] = useState(null), v = useVeillee(), lieu = k === "ciel" ? "ciel" : ATELIER.includes(k) ? "atelier" : ["disque", "u", "deposer", "reglages"].includes(k) ? "disque" : "courant";
+    useEffect(() => { if (k === "veillee") { setFeuille("veillee"); } }, [page]);
+    useEffect(() => { if (["ciel", "duo"].includes(k) || (k === "disque" || k === "u")) courant.arreter(.4); }, [k]);
+    const E = { ciel: () => <Ciel />, atelier: () => <Atelier />, duos: () => <Duos />, duo: () => <Duo key={id} id={id} />, brouillons: () => <Brouillons />, resonance: () => <Resonance />, contrats: () => <Contrats />, contrat: () => <Contrat key={id} id={r.join("-")} />, arbre: () => <Arbre key={id} id={r.join("-")} />, disque: () => <Disque id="moi" />, u: () => <Disque key={id} id={r.join("-")} />, deposer: () => <Depot />, reglages: () => <Reglages /> }[k];
+    return <div className={"sa" + (nuit && !E ? " sombre" : "")}>
+        <main>{E ? E() : <Courant key={(page.startsWith("greffer") ? "g" : "c") + tour} surCiel={(s) => setNuit(s.n > .5)} greffeSur={k === "greffer"} />}</main>
+        <a className="sa-l" href="#courant">SICA</a><a className="sa-demo" href="#reglages">{t("démonstration")}</a>
+        <div className="sa-h"><button className="rond" onClick={() => setFeuille("fredonner")} data-v="fredonner"><Icone n="micro" /><span>{t("Fredonner")}</span></button><button className={"rond" + (v.salle ? " actif" : "")} onClick={() => setFeuille("veillee")}><Icone n="veillee" /><span>{v.salle ? t("Veillée") + " " + (v.gens.length + 1) : t("Veillée")}</span></button><a className="rond" href="#reglages" aria-label={t("Réglages")}><Icone n="menu" /></a></div>
+        <nav aria-label={t("Lieux")}>{LIEUX.map(([h, n]) => <a key={h} href={"#" + h} aria-current={lieu === h ? "page" : undefined}>{t(n)}</a>)}</nav>
+        {feuille === "fredonner" && <Fredonner fermer={() => setFeuille(null)} api={enCours.api} />}{feuille === "veillee" && <Veillee code={k === "veillee" ? id : null} fermer={() => { setFeuille(null); if (k === "veillee") aller("courant"); }} />}
+    </div>;
+}

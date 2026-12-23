@@ -1,0 +1,15 @@
+// Le contrat en clair : qui a fait quoi, seconde par seconde, quelle part est proposée, et qui a dit oui.
+import { lignee, qui, trouver, minutes } from "./catalogue.js"; import { lire, ecrire, prevenir } from "./stockage.js";
+export const USAGES = [["ecoute", "Écoute gratuite sur SICA", "oui"], ["vente", "Vente et plateformes payantes", "accord"], ["image", "Film, publicité, jeu vidéo", "accord"], ["suite", "D'autres greffes par-dessus", "oui"]], REPONSES = { oui: "oui, sans demander", accord: "seulement si tout le monde dit oui", non: "non" };
+const POIDS = { origine: 1.35, voix: 1.15, "mélodie": 1, suite: 1.2, accords: .8, basse: .75, batterie: .75, texture: .45 };
+// Parts proposées : le temps joué par chacun, pesé selon son rôle, avec un plancher pour l'auteur d'origine. C'est une proposition, pas une règle.
+export function proposer(id) { const l = lignee(id), f = l.at(-1), D = f.duree, p = new Map(); let coupe = D; for (const m of l) if (m.couche?.efface) coupe = Math.min(coupe, m.couche.debut); l.forEach((m, i) => { const c = m.couche, a = i ? c.debut : 0, b = i ? Math.min(D, c.debut + c.duree) : coupe, d = Math.max(0, b - a), role = i ? c.role : "origine", x = p.get(m.auteur) || { id: m.auteur, faits: [], poids: 0 }; x.faits.push({ role, a, b, titre: m.titre }); x.poids += d / D * POIDS[role] + (i ? .08 : .25); p.set(m.auteur, x); }); const g = [...p.values()], s = g.reduce((t, x) => t + x.poids, 0); let reste = 100; g.forEach((x, i) => { x.part = i === g.length - 1 ? reste : Math.max(5, Math.round(x.poids / s * 100)); reste -= x.part; }); return g; }
+export const contrats = () => lire("contrats", {});
+export function contrat(id) { const c = contrats()[id]; if (c) return c; const m = trouver(id); return m ? { id, titre: m.titre, gens: proposer(id), usages: Object.fromEntries(USAGES.map(([k, , v]) => [k, v])), accords: {}, cree: Date.now() } : null; }
+export function changerContrat(c) { const n = { ...c, accords: {} }; ecrire("contrats", { ...contrats(), [c.id]: n }); prevenir(); return n; } // toucher aux parts annule les accords déjà donnés
+export function accorder(c, qui_, date = Date.now()) { const n = { ...c, accords: { ...c.accords, [qui_]: date } }; ecrire("contrats", { ...contrats(), [c.id]: n }); prevenir(); return n; }
+export const valide = (c) => c.gens.every((g) => c.accords[g.id]) && c.gens.reduce((s, g) => s + g.part, 0) === 100;
+// texte stable, puis empreinte SHA-256 : si une virgule change, l'empreinte change
+export const texteStable = (c) => JSON.stringify({ titre: c.titre, gens: c.gens.map((g) => [qui(g.id).nom, g.part, g.faits.map((f) => [f.role, Math.round(f.a), Math.round(f.b)])]), usages: c.usages });
+export async function empreinte(c) { try { const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texteStable(c))); return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join(""); } catch { return ""; } }
+export const faits = (g, t) => g.faits.map((f) => `${f.role === "origine" ? t("le morceau d'origine") : t(f.role)}, ${t("de")} ${minutes(f.a)} ${t("à")} ${minutes(f.b)}`).join(" ; ");

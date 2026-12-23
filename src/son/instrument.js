@@ -1,0 +1,16 @@
+// L'écran instrument : quatorze notes, toutes dans la gamme du morceau en cours. Celles de l'accord du moment brillent.
+// SICA garde en mémoire tout ce qui vient d'être joué : on peut décider après coup de garder la prise.
+import { note, INSTRUMENTS } from "./synthese.js"; import { contexte, bus } from "./lecteur.js"; import { gamme } from "./analyse.js";
+export class Instrument {
+    constructor(m, nom = "velours") { this.m = m; this.prises = []; this.actives = new Map(); this.choisir(nom); }
+    choisir(nom) { this.nom = nom; const ac = contexte(), c = this.m.cle, G = gamme(c), base = (nom === "basse" ? 36 : 60) + ((c.tonique + 5) % 12) - 5; this.hauteurs = Array.from({ length: 14 }, (_, i) => base + G[i % 7] + 12 * Math.floor(i / 7)); this.sons = this.hauteurs.map(() => null); this.r = INSTRUMENTS[nom].env[4]; if (!this.rev) { const n = ac.sampleRate * 1.8, b = ac.createBuffer(2, n, ac.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let l = 0; for (let i = 0; i < n; i++) { l += (Math.random() * 2 - 1 - l) * .4; d[i] = l * (1 - i / n) ** 3; } } this.rev = ac.createConvolver(); this.rev.buffer = b; this.sortie = ac.createGain(); this.sortie.gain.value = .85; const g = ac.createGain(); g.gain.value = .5; this.sortie.connect(bus()); this.sortie.connect(this.rev).connect(g).connect(bus()); } this.hauteurs.forEach((_, i) => setTimeout(() => this.son(i), i * 12)); }
+    son(i) { if (!this.sons[i]) { const ac = contexte(), c = note(this.nom, this.hauteurs[i], 5, .8, ac.sampleRate), b = ac.createBuffer(2, c[0].length, ac.sampleRate); b.copyToChannel(c[0], 0); b.copyToChannel(c[1], 1); this.sons[i] = b; } return this.sons[i]; }
+    // les notes qui appartiennent à l'accord joué à cette seconde
+    bonnes(s) { const a = this.m.accords, B = 240 / this.m.bpm, x = a?.length ? a[((Math.floor((s - (this.m.un || 0)) / B) % a.length) + a.length) % a.length] : [this.m.cle.tonique, +this.m.cle.mineur], n = [x[0], (x[0] + (x[1] ? 3 : 4)) % 12, (x[0] + 7) % 12]; return this.hauteurs.map((h) => n.includes(h % 12)); }
+    appuyer(cle, i, force, seconde) { this.lacher(cle, seconde); const ac = contexte(), s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 900 + 9000 * force ** 2; s.buffer = this.son(i); g.gain.setValueAtTime(.25 + .75 * force, ac.currentTime); s.connect(f).connect(g).connect(this.sortie); s.start(); this.actives.set(cle, { s, g, i, t: seconde, force }); }
+    lacher(cle, seconde) { const a = this.actives.get(cle); if (!a) return; this.actives.delete(cle); const ac = contexte(); a.g.gain.setTargetAtTime(0, ac.currentTime, this.r / 4); a.s.stop(ac.currentTime + this.r * 1.5 + .05); if (seconde != null) this.prises.push([a.t, Math.max(.06, seconde - a.t), this.hauteurs[a.i], Math.round(a.force * 100) / 100, this.nom]); }
+    vider() { this.prises = []; }
+    couper() { for (const k of [...this.actives.keys()]) this.lacher(k); }
+}
+// pose les notes sur la grille : force 0 = tel que joué, 1 = pile sur la double-croche
+export function recaler(notes, m, force = .7) { const p = 15 / m.bpm; return notes.map(([t, d, ...r]) => { const g = (m.un || 0) + Math.round((t - (m.un || 0)) / p) * p; return [t + (g - t) * force, d, ...r]; }); }

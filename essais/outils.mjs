@@ -1,0 +1,6 @@
+// Petit serveur de fichiers et lancement de Chrome, communs aux essais dans le navigateur.
+import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { chromium } from "playwright-core";
+import { RACINE } from "./audio.mjs"; export { RACINE };
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css" };
+export const servir = (racine = RACINE) => new Promise((r) => { const s = http.createServer((q, p) => { const f = path.join(racine, decodeURIComponent(new URL(q.url, "http://x").pathname)); if (!f.startsWith(racine) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { p.writeHead(q.url === "/" ? 200 : 404, { "content-type": "text/html" }); return p.end("<!doctype html><meta charset=utf-8><title>essai</title>"); } p.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(p); }).listen(0, "127.0.0.1", () => r({ url: `http://127.0.0.1:${s.address().port}`, fin: () => s.close() })); });
+export const chrome = (args = []) => chromium.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome", args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required", "--disable-background-networking", "--disable-component-update", ...args] });

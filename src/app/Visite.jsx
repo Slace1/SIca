@@ -1,0 +1,8 @@
+// Première visite : quatre gestes, chacun appris en le faisant. Moins de vingt secondes, et on peut passer.
+import { useEffect, useState } from "react"; import { t } from "../textes/t.js"; import { ecrire } from "../donnees/stockage.js";
+export default function Visite({ joue, tient, ici, fin }) {
+    const [n, setN] = useState(0), [dep, setDep] = useState(null), [tenu, setTenu] = useState(false); const finir = () => { ecrire("visite", true); fin(); };
+    useEffect(() => { if (n === 0 && joue) setN(1); }, [joue]); useEffect(() => { if (n === 1) setDep(ici); }, [n]); useEffect(() => { if (n === 1 && dep && ici !== dep) setN(2); }, [ici]); useEffect(() => { if (tient) setTenu(true); else if (tenu && n === 2) setTimeout(() => setN(3), 500); }, [tient]);
+    const E = [[t("Ici, on fait défiler le son"), t("Une seule onde, qui ne s'arrête jamais. Appuie sur Plonger.")], [t("Glisse vers le haut"), t("Le morceau suivant arrive en rythme, sans coupure. Glisse sur le côté pour plus calme ou plus vif.")], [t("Un passage te touche ?"), t("Garde le doigt sur Maintenir. SICA retient la seconde exacte.")], [t("À toi de jouer"), t("Greffer pose ta voix ou ton jeu à cette seconde. Le micro, en haut, retrouve un air que tu fredonnes.")]][n];
+    return <div className={"visite v" + n} role="status"><p><b>{E[0]}</b>{E[1]}</p><div><i>{[0, 1, 2, 3].map((i) => <u key={i} className={i <= n ? "on" : ""} />)}</i>{n < 3 ? <><button className="n" onClick={finir}>{t("Passer")}</button>{n > 0 && <button onClick={() => setN(n + 1)}>{t("Suite")}</button>}</> : <button onClick={finir}>{t("C'est parti")}</button>}</div></div>;
+}

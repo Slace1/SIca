@@ -1,33 +1,9 @@
-import { useContext, useEffect, useState } from "react";
-import { AuthContext } from "./context/AuthContext";
-import { stop } from "./audio";
-import Login from "./pages/login/Login";
-import Register from "./pages/register/Register";
-import Home from "./pages/home/Home";
-import Profile from "./pages/profile/Profile";
-import Messenger from "./pages/messenger/Messenger";
-import Projects from "./pages/projects/Projects";
-import AppMobile from "./app/AppMobile";
-import { vueActuelle, choisirVue } from "./app/vue";
-import Liste from "./pages/liste/Liste";
-
-// Navigation par ancre (#feed, #projects...) : aucune configuration serveur nécessaire.
+import { useEffect, useState } from "react"; import Coquille from "./app/Coquille.jsx"; import VersionWeb from "./web/VersionWeb.jsx"; import { vueActuelle } from "./vue.js"; import { charger, trouver } from "./donnees/catalogue.js"; import { demarrer } from "./donnees/reseau.js"; import { entrer } from "./app/file.js";
+// « #s-morceau-37 » : l'adresse d'une seconde. On s'y place, puis l'adresse redevient celle du courant.
+const seconde = (h) => { const m = h.match(/^s-(.+)-(\d+(?:\.\d+)?)$/); if (!m || !trouver(m[1])) return false; entrer(m[1], +m[2]); try { history.replaceState(null, "", "#courant"); } catch { /* page intégrée : l'adresse reste */ } return true; };
+// Navigation par ancre (#courant, #ciel…) : aucune configuration de serveur nécessaire.
 export default function App() {
-    const { user } = useContext(AuthContext);
-    const [page, setPage] = useState(location.hash.slice(1) || "feed");
-    useEffect(() => {
-        const f = () => { stop(); setPage(location.hash.slice(1) || "feed"); };
-        addEventListener("hashchange", f);
-        return () => removeEventListener("hashchange", f);
-    }, []);
-    const [vue, setVue] = useState(vueActuelle());
-    useEffect(() => { const f = () => { stop(); setVue(vueActuelle()); }, m = matchMedia("(max-width:820px)"); addEventListener("sica-vue", f); m.addEventListener("change", f); return () => { removeEventListener("sica-vue", f); m.removeEventListener("change", f); }; }, []);
-    if (!user) return page === "register" ? <Register /> : <Login />;
-    if (vue === "app") return <AppMobile page={page} />;
-    const web = (p) => <>{p}<button className="vueApp" onClick={() => choisirVue("app")}>App view</button></>;
-    if (page.startsWith("profile")) return web(<Profile id={page.split("-")[1] || "me"} />);
-    if (page === "messenger") return web(<Messenger />);
-    if (page === "projects") return web(<Projects />);
-    if (["groups", "questions", "events", "courses"].includes(page)) return web(<Liste page={page} />);
-    return web(<Home />);
+    const [page, setPage] = useState(location.hash.slice(1) || "courant"), [vue, setVue] = useState(vueActuelle()), [pret, setPret] = useState(false), [tour, refaire] = useState(0);
+    useEffect(() => { charger().then(async () => { const h = decodeURIComponent(location.hash.slice(1)); if (seconde(h)) setPage("courant"); setPret(true); await demarrer(); if (seconde(h)) { setPage("courant"); refaire((n) => n + 1); } }); const f = () => { const h = decodeURIComponent(location.hash.slice(1)); if (seconde(h)) { setPage("courant"); refaire((n) => n + 1); } else setPage(h || "courant"); }, g = () => setVue(vueActuelle()), h = () => refaire((n) => n + 1); addEventListener("hashchange", f); addEventListener("sica-vue", g); addEventListener("sica-langue", h); return () => { removeEventListener("hashchange", f); removeEventListener("sica-vue", g); removeEventListener("sica-langue", h); }; }, []);
+    if (!pret) return null; return vue === "web" ? <VersionWeb page={page} /> : <Coquille page={page} tour={tour} />;
 }

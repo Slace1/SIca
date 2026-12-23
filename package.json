@@ -1,12 +1,14 @@
 {
   "name": "sica",
   "private": true,
-  "version": "2.0.0",
+  "version": "3.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "essais": "node essais/esquisses.mjs && node essais/banc.mjs && node essais/fredonner.mjs && node essais/dj.mjs",
+    "essais:navigateur": "vite build && node essais/navigateur.mjs && node --disable-warning=ExperimentalWarning essais/avec-serveur.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -19,6 +21,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.4.0",
+    "playwright-core": "^1.66.1",
     "vite": "^8.4.5",
     "vite-plugin-singlefile": "^2.3.4"
   }

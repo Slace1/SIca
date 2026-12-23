@@ -1,36 +1,84 @@
-# Sica
+# SICA
 
-Plateforme sociale pour la musique. Projet commencé en 2021-2022 (projet étudiant à deux), repris en décembre 2026.
+Une plateforme de musique où l'on fait défiler le son, pas des publications. On garde la seconde qui touche, on prolonge le morceau à partir de là, à plusieurs.
 
-## Lancer le projet
+Commencée en 2021-2022 comme projet d'études à deux, reprise en décembre 2026. Le concept est expliqué dans [CONCEPT.md](CONCEPT.md).
+
+| Le Courant | Une greffe | L'arbre | Fredonner |
+|---|---|---|---|
+| ![Le Courant](docs/captures/courant.jpg) | ![Jouer par-dessus](docs/captures/jouer.jpg) | ![L'arbre](docs/captures/arbre.jpg) | ![Fredonner](docs/captures/fredonner.jpg) |
+
+![Sur ordinateur](docs/captures/ordinateur.jpg)
+
+## Essayer
 ```
 npm install
 npm run dev
 ```
-`npm run build` produit un seul fichier, `dist/index.html`.
+`npm run build` fabrique **un seul fichier**, `dist/index.html`. Il s'ouvre d'un double-clic et marche sans serveur : tout reste alors sur l'appareil.
 
-## Ce qui vient de la version 2022
-- toutes les feuilles de style d'origine, rangées à côté de leur composant ;
-- `Rightbar.jsx` ;
-- le découpage décrit dans le rapport technique : composants, pages et contexte (`LOGIN_START`, `LOGIN_SUCCESS`, `LOGIN_FAILURE`).
+**Les données de démonstration sont inventées** : artistes, échos, secondes gardées. L'interface le signale. Les vingt morceaux ne sont pas des enregistrements : ce sont des partitions écrites pour SICA, jouées par le navigateur.
 
-## Ce qui est nouveau
-- les composants qui manquaient dans le dépôt, réécrits d'après leurs feuilles de style et les captures du rapport ;
-- `src/sica.css` : le fil fluide, le mobile et les corrections de lisibilité ;
-- `src/audio.js` : morceaux de démonstration joués par le navigateur ;
-- l'artiste reste caché jusqu'à 8 secondes d'écoute (« anonymat de l'artiste et priorité au son »).
+## Avec un serveur
+```
+cd serveur
+npm install
+npm start
+```
+Puis ouvrir http://localhost:8090. Le serveur sert la page et relie les gens. Installation, réglages et **ce qu'il faut avant d'ouvrir au public** : [serveur/README.md](serveur/README.md).
 
-### La vue application (`src/app/`)
-Elle ne reprend l'interface d'aucun réseau existant : on y fait défiler le son, pas des publications.
-- **Stream** (`Courant.jsx`) : une seule onde continue, bleue pour les graves et rose pour les aigus. Haut et bas : le temps. Gauche et droite : un morceau plus calme ou plus vif, choisi par l'auditeur.
-- **Hold** : au lieu d'un « like », on appuie aussi longtemps que le passage touche. La seconde exacte et l'intensité restent inscrites sur l'onde.
-- **Echo** : un commentaire est posé à un instant du morceau et n'apparaît qu'à ce moment-là.
-- **Sky** (`Ciel.jsx`) : tous les morceaux placés de calme à vif et de nuit à jour. On déplace son oreille, les sons proches se mélangent.
-- **Duets** (`Duo.jsx`) : une boucle de seize pas que chacun complète à son tour. Les mots restent possibles.
-- **Disc** (`Disque.jsx`) : un artiste est un disque, chaque sillon un morceau, et on le tourne à la main.
-- le nom de l'artiste se dévoile lettre après lettre pendant les huit premières secondes.
+## Ce qui fonctionne
+- **Le Courant** : une onde continue, morceaux enchaînés en rythme, huit ciels différents.
+- **Maintenir, Écho** : garder une seconde, laisser un mot à un instant.
+- **Le cœur** : la chaleur des secondes gardées, exportable en vidéo verticale ou en son.
+- **Greffer** : chanter (justesse corrigée ou voix changée en instrument), jouer sur l'écran, poser un fichier calé tout seul, poser une boucle.
+- **L'arbre** : toutes les versions sur une seule ligne de temps, qui joue à chaque seconde.
+- **Fredonner** pour retrouver un air.
+- **Le Ciel** : promener son oreille parmi les morceaux.
+- **Les Duos** : une boucle de seize temps qu'on se renvoie.
+- **La Résonance** : trouver qui a ce qui te manque, et entendre la rencontre.
+- **Les brouillons qui dorment** : écouter d'un coup ses vieux projets et savoir ce qui leur manque.
+- **La Veillée** : écouter ensemble, à la même seconde.
+- **Le contrat en clair**, en PDF.
+- **Le Disque** : un artiste, un disque, que l'on tourne à la main.
+- La version web bleue et rose de 2022 reste accessible depuis les réglages (en anglais, comme à l'origine).
 
-`src/app/vue.js` choisit entre la vue application et la version web d'origine.
+## Justesse mesurée
+Sur des sons fabriqués pour l'essai, avec `npm run essais` :
 
-## Ce qui manque encore
-L'API (Express, MongoDB) et le serveur Socket.IO ne sont pas dans ce dépôt. En attendant, tout est enregistré dans le navigateur. Les points à brancher sont `loginCall` dans `src/context/AuthContext.jsx` et `src/dummyData.js`.
+| Mesure | Résultat |
+|---|---|
+| Tempo à ±1, 27 morceaux tirés au hasard | 27 sur 27 |
+| Gamme exacte (tonalité ou sa relative) | 24 sur 27 |
+| Premier temps à moins de 25 ms | 22 sur 27 |
+| Air fredonné retrouvé en premier, par calcul | 59 sur 60 |
+| Le même essai à travers le micro de Chrome | 18 sur 20 |
+| Reconnaître une partie absente (morceau jamais vu) | batterie 99 %, basse 94 %, accords 88 %, mélodie 85 % |
+| Écart entre les temps de deux morceaux enchaînés | 4 ms en médiane, 8 ms pour 90 % |
+
+Les voix de ces essais sont synthétiques. Les vraies voix, les vrais micros et les vrais téléphones donneront d'autres chiffres.
+
+## Le code
+```
+src/son/       analyse, étirement du temps, suivi de hauteur, synthèse, moteur d'écoute, micro
+src/donnees/   catalogue, stockage, démonstration, contrats, PDF, lien avec le serveur, veillée
+src/app/       les écrans
+src/web/       la version web d'origine
+serveur/       le serveur : Node, SQLite, WebSocket, une seule dépendance
+essais/        mesures de justesse et essais dans Chrome
+```
+Aucune bibliothèque audio : tempo, tonalité, fredonnement, étirement et synthèse sont écrits ici.
+
+- `npm run essais` : mesures de justesse, sans navigateur (quelques minutes).
+- `npm run essais:navigateur` : parcours complets dans Chrome. Indiquer son emplacement avec `CHROME=/chemin/vers/chrome` si besoin.
+- `cd serveur && npm test` : essais du serveur.
+- `node essais/esquisses.mjs --ecrire` : à relancer si l'on change une partition de démonstration.
+
+## Limites connues
+- Le micro demande `https` ou `localhost`, et un casque pour chanter par-dessus.
+- L'enchaînement parfait suppose des morceaux au tempo régulier. Au-delà de 14 % d'écart, SICA fait un fondu.
+- Les mesures à trois temps sont lues comme des mesures à quatre temps.
+- L'interface est en français. L'emplacement de la traduction existe (`src/textes/en.js`), elle reste à écrire.
+
+## Licence
+À choisir par les auteurs. En attendant, tous droits réservés. La police Kalam est sous licence OFL, React et MUI sous licence MIT.
