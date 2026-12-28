@@ -1,6 +1,6 @@
 # Le serveur de SICA
 
-Écrit de zéro en décembre 2026. Node, sa base SQLite intégrée et une seule dépendance (`ws`). Aucun service payant.
+Écrit de zéro en décembre 2026. Node, sa base SQLite intégrée et deux dépendances (`ws`, et `mpg123-decoder` pour lire les mp3). Aucun service payant.
 
 ## Installer
 Il faut Node 22.13 ou plus récent.
@@ -25,7 +25,14 @@ La page seule, ouverte ailleurs, peut aussi se relier à ce serveur depuis ses r
 - export de ses données (archive avec les sons), suppression complète du compte ;
 - limites de fréquence, vérification de chaque champ reçu.
 
-`npm test` lance dix-sept essais.
+`npm test` lance vingt-trois essais, dont six contre une fausse Audius.
+
+## La vraie musique
+```
+npm run musique -- --audius 30
+npm run musique -- --dossier "C:\Ma musique" --compte moi@exemple.fr
+```
+`CATALOGUE=0` coupe Audius. Avant une ouverture au public, relire les conditions d'Audius : elles n'ont pas été vérifiées pour cet usage, surtout pour les greffes posées sur le morceau d'un autre.
 
 ## Modérer
 Mettre l'adresse mail de son compte dans `MODERATION`. Il n'y a pas encore d'écran : les dossiers se lisent avec `GET /api/moderation/signalements` et se tranchent avec `POST /api/moderation/signalements/:id` (`{"decision":"retire","raison":"…"}`).

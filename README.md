@@ -19,6 +19,11 @@ npm run dev
 
 **Les données de démonstration sont inventées** : artistes, échos, secondes gardées. L'interface le signale. Les vingt morceaux ne sont pas des enregistrements : ce sont des partitions écrites pour SICA, jouées par le navigateur.
 
+## Sur Windows, avec de la vraie musique
+Double-cliquer sur `LANCER SICA.cmd` (il faut Node 22.13 ou plus récent). Il installe, ouvre http://localhost:8090 et va chercher trente morceaux sur [Audius](https://audius.co). Créer son compte sur l'écran d'arrivée. Glisser un dossier de mp3 ou de wav sur `AJOUTER MA MUSIQUE.cmd` y ajoute ses propres morceaux.
+
+La musique d'Audius n'est pas copiée : SICA l'écoute une fois pour la comprendre, garde une fiche avec le nom de l'artiste et le lien, puis relaie le son à chaque écoute.
+
 ## Avec un serveur
 ```
 cd serveur

@@ -34,6 +34,8 @@ export const pret = (id) => son.has(id); export const oublierSon = (id) => son.d
 
 /* ---------- une voix : un morceau en train de jouer, avec ses filtres et sa carte du temps ---------- */
 const COURBE_IN = Float32Array.from({ length: 33 }, (_, i) => Math.sin(i / 32 * Math.PI / 2)), COURBE_OUT = Float32Array.from({ length: 33 }, (_, i) => Math.cos(i / 32 * Math.PI / 2));
+// Interrompre un fondu là où il en est, sans saut ni chevauchement
+const couper = (p, q) => { if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(q); else { const v = p.value; p.cancelScheduledValues(0); p.setValueAtTime(v, q); } };
 class Voix {
     constructor(m, b) { this.m = m; this.b = b; this.id = m.id; this.src = []; this.seg = []; this.gain = ac.createGain(); this.grave = ac.createBiquadFilter(); this.grave.type = "lowshelf"; this.grave.frequency.value = 210; this.haut = ac.createBiquadFilter(); this.haut.type = "highpass"; this.haut.frequency.value = 10; this.haut.Q.value = .5; this.bas = ac.createBiquadFilter(); this.bas.type = "lowpass"; this.bas.frequency.value = 20000; this.bas.Q.value = .5; this.grave.connect(this.haut).connect(this.bas).connect(this.gain).connect(entree); this.gain.gain.value = 0; }
     tirer(b, quand, de, fond = 0, d) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.connect(g).connect(this.grave); if (fond) { g.gain.setValueAtTime(0, quand); g.gain.linearRampToValueAtTime(1, quand + fond); } s.start(quand, Math.max(0, de), d); this.src.push([s, g]); return g; }
@@ -51,7 +53,7 @@ class Voix {
     // inverse : à quelle heure du contexte entendra-t-on la position p ?
     heure(p) { for (let i = this.seg.length - 1; i >= 0; i--) { const s = this.seg[i], a = s.f(0); if (p >= a || !i) { let lo = 0, hi = this.b.duration * 2; for (let k = 0; k < 40; k++) { const mi = (lo + hi) / 2; if (s.f(mi) < p) lo = mi; else hi = mi; } return s.t + hi; } } }
     volume(v, d = .04, t = ac.currentTime) { this.gain.gain.cancelScheduledValues(t); this.gain.gain.setTargetAtTime(v, t, d / 3); }
-    taire(quand, d = .05) { this.gain.gain.setTargetAtTime(0, quand, d / 3); this.finir(quand + d * 2.5); }
+    taire(quand, d = .05) { const q = Math.max(quand, ac.currentTime); couper(this.gain.gain, q); this.gain.gain.setTargetAtTime(0, q, d / 3); this.finir(quand + d * 2.5); }
     finir(t) { if (this.fini) return; this.fini = true; for (const [s] of this.src) { try { s.stop(Math.max(ac.currentTime, t)); } catch { /* déjà arrêtée */ } } setTimeout(() => { this.gain.disconnect(); this.grave.disconnect(); }, Math.max(0, t - ac.currentTime) * 1000 + 300); }
 }
 const T = (m) => 60 / m.bpm, regulier = (m) => (m.surTempo ?? 1) > .3;
@@ -75,7 +77,7 @@ export const courant = {
     // passer au morceau suivant, comme un DJ. geste : l'auditeur a fait défiler ; sinon c'est la fin du morceau qui approche.
     async enchainer(id, { pos = null, geste = true } = {}) {
         const j = ++this.jeton; await reveil(); if (!this.v) return this.lancer(id, pos || 0); const b = await obtenir(id); if (j !== this.jeton) return false; if (!this.v) return this.lancer(id, pos || 0);
-        if (this.melange) { this.melange.de.taire(ac.currentTime, .12); this.v.gain.gain.cancelScheduledValues(ac.currentTime); this.v.gain.gain.setTargetAtTime(1, ac.currentTime, .05); this.v.grave.gain.cancelScheduledValues(ac.currentTime); this.v.grave.gain.setTargetAtTime(0, ac.currentTime, .05); this.melange = null; }
+        if (this.melange) { this.melange.de.taire(ac.currentTime, .12); couper(this.v.gain.gain, ac.currentTime); this.v.gain.gain.setTargetAtTime(1, ac.currentTime, .05); this.v.grave.gain.cancelScheduledValues(ac.currentTime); this.v.grave.gain.setTargetAtTime(0, ac.currentTime, .05); this.melange = null; }
         const v = this.v, A = v.m, B = trouver(id), w = new Voix(B, b), r = regulier(A) && regulier(B) ? accord(A.bpm, B.bpm) : null, dB = B.un || 0; let de = pos == null ? dB : pos;
         if (r && b.duration > 8) {
             const TA = T(A), n = geste ? 8 : 16, { quand } = this.temps(geste ? 2 : 4, .22), mes = 4 * T(B); de = Math.max(0, dB + Math.round((de - dB) / mes) * mes); const reste = Math.max(4, Math.min(n, Math.floor((v.b.duration - v.position(quand)) / TA))), D = reste * TA, mi = quand + Math.ceil(reste / 2) * TA, fin = quand + D;

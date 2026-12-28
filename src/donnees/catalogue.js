@@ -3,10 +3,12 @@ import { lire, ecrire, garder, oublier, tous, prevenir } from "./stockage.js"; i
 const M = new Map(); let ordre = [], gensServeur = new Map();
 export const moi = () => ({ id: "moi", nom: lire("nom", "") || "Toi", mot: lire("mot", ""), ville: lire("ville", ""), moi: true });
 export const qui = (id) => (id === "moi" ? moi() : GENS.find((g) => g.id === id) || gensServeur.get(id) || { id, nom: "Artiste", mot: "", ville: "" });
-export const gens = () => [...GENS, ...gensServeur.values()];
+// Dès que le serveur a de la vraie musique, les artistes inventés de la démonstration se retirent.
+const vraie = () => { let n = 0; for (const m of M.values()) if (m.serveur && !m.parent && ++n >= 5) return true; return false; };
+export const gens = () => [...(vraie() ? [] : GENS), ...gensServeur.values()];
 export const ajouterGens = (l) => l.forEach((g) => gensServeur.set(g.id, g));
 export const trouver = (id) => M.get(id);
-export const morceaux = ({ racines = false, brouillons = false } = {}) => ordre.map((i) => M.get(i)).filter((m) => m && (!racines || !m.parent) && (brouillons || !m.brouillon));
+export const morceaux = ({ racines = false, brouillons = false } = {}) => ((v) => ordre.map((i) => M.get(i)).filter((m) => m && !(v && m.demo)))(vraie()).filter((m) => (!racines || !m.parent) && (brouillons || !m.brouillon));
 export const enfants = (id) => ordre.map((i) => M.get(i)).filter((m) => m?.parent === id);
 export const lignee = (id) => { const r = []; for (let m = M.get(id), g = 0; m && g < 40; m = m.parent ? M.get(m.parent) : null, g++) r.unshift(m); return r; };
 export const racine = (id) => lignee(id)[0];

@@ -42,3 +42,6 @@
 .visite{pointer-events:none}.visite button{pointer-events:auto}
 .sa-h{white-space:nowrap}.sa .sa-h .rond{width:auto;flex:none}.rond svg{flex:none}.co .co-c{text-shadow:0 0 5px var(--p2),0 0 9px var(--p2),0 0 14px var(--p2)}
 .greffe.jouer :is(h2,.rang p){text-shadow:0 0 6px var(--p2),0 0 12px var(--p2)}
+
+.arrivee{position:fixed;inset:0;z-index:60;overflow:auto;display:grid;place-items:center;padding:28px 22px}.arrivee>div{width:min(420px,100%);display:grid;gap:14px}.arrivee h1{font-size:54px;margin:0}.arrivee p{margin:0}.sa .arrivee .n{justify-self:start}
+.trouve{list-style:none;padding:0;margin:0}.trouve li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1.5px solid var(--l)}.trouve li>div{display:grid;min-width:0}.trouve b,.trouve span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sa .trouve button{flex:none;background:var(--e);color:#fff;border-radius:28px;padding:0 18px;min-height:44px}.credit{color:inherit}
