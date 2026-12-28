@@ -1,0 +1,21 @@
+// La vraie musique sans serveur : le téléphone parle directement au catalogue ouvert d'Audius.
+// Rien n'est copié : SICA écoute le morceau une fois pour le comprendre, puis garde seulement sa fiche sur l'appareil.
+import { lire, ecrire, prevenir } from "./stockage.js"; import { publier, ajouterGens, morceaux, trouver } from "./catalogue.js"; import { analyser } from "../son/analyse.js"; import { decoder, courant } from "../son/lecteur.js"; import { memoire } from "../app/file.js";
+const A = "https://api.audius.co/v1", APP = "app_name=SICA"; export const direct = () => !!window.SICA_DIRECT, compteLocal = () => direct() && !!lire("compteLocal", null);
+export const creerCompteLocal = (d) => { for (const k of ["nom", "mot", "ville"]) if (d[k]?.trim()) ecrire(k, d[k].trim()); ecrire("compteLocal", Date.now()); prevenir(); };
+const demander = async (c) => { let r; try { r = await fetch(`${A}${c}${c.includes("?") ? "&" : "?"}${APP}`, { signal: AbortSignal.timeout?.(20000) }); } catch { throw new Error("Audius ne répond pas. Vérifie ta connexion."); } if (!r.ok) throw new Error("Audius a répondu " + r.status + "."); return (await r.json()).data || []; };
+const libre = (t) => t && t.is_streamable !== false && !t.is_delete && !t.is_unlisted && !t.is_stream_gated && t.access?.stream !== false && t.duration >= 40 && t.duration <= 420, ident = (i) => "au" + i;
+export const flux = (i) => `${A}/tracks/${encodeURIComponent(i)}/stream?${APP}`; const vus = new Map();
+export const chercher = async (q, genre) => (await demander(q ? "/tracks/search?query=" + encodeURIComponent(q) : `/tracks/trending?time=month&limit=30${genre ? "&genre=" + encodeURIComponent(genre) : ""}`)).filter(libre).slice(0, 24).map((t) => { vus.set(t.id, t); return { id: t.id, titre: t.title, artiste: t.user?.name || t.user?.handle || "Artiste", duree: t.duration, ici: trouver(ident(t.id)) ? ident(t.id) : null }; });
+export async function ajouter(i) {
+    const id = ident(i); if (trouver(id)) return id; const t = vus.get(i) || await demander("/tracks/" + i); if (!libre(t)) throw new Error("Ce morceau n'est pas en écoute libre."); let r; try { r = await fetch(flux(i)); } catch { throw new Error("Le son n'arrive pas depuis Audius."); } if (!r.ok) throw new Error("Le son n'arrive pas depuis Audius.");
+    const b = await decoder(await r.arrayBuffer()), { mesures, ...a } = await analyser([b.getChannelData(0), b.getChannelData(Math.min(1, b.numberOfChannels - 1))], b.sampleRate); void mesures; const u = t.user || {}, g = { id: "au-" + u.id, nom: (u.name || u.handle || "Artiste").slice(0, 40), mot: "Sur Audius : audius.co/" + (u.handle || ""), ville: u.location || "" }, G = lire("artistesAudius", {}); G[g.id] = g; ecrire("artistesAudius", G); ajouterGens([g]);
+    await publier({ ...a, clarte: a.presences.clarte, id, auteur: g.id, titre: t.title.slice(0, 80), desc: "", genre: t.genre || "", date: Date.now(), source: "fichier", url: flux(i), externe: { id: i, artiste: g.nom, titre: t.title, lien: "https://audius.co" + (t.permalink || ""), source: "Audius" }, echos: [], gardees: [] }); return id;
+}
+// Premier remplissage : quelques morceaux du mois, de genres différents, l'un après l'autre pour ménager le téléphone
+export const remplissage = { fait: 0, total: 0, err: "" }; let cours = false;
+export async function remplir(n = 8, dire = () => { }) {
+    if (cours || !compteLocal()) return; const deja = morceaux().filter((m) => m.externe).length; if (deja >= n) return; cours = true; Object.assign(remplissage, { fait: deja, total: n, err: "" }); dire();
+    try { const L = []; for (const g of ["Electronic", "Hip-Hop/Rap", "House", "Pop", "Ambient", "Lo-Fi"]) try { L.push(await chercher("", g)); } catch (e) { remplissage.err = e.message; } for (let k = 0; k < 6 && remplissage.fait < n; k++) for (const l of L) { const t = l[k]; if (!t || trouver(ident(t.id)) || t.duree > 270 || remplissage.fait >= n) continue; try { await ajouter(t.id); remplissage.fait++; remplissage.err = ""; dire(); if (remplissage.fait === 3 && !courant.joue) { memoire.ruban = null; dispatchEvent(new Event("sica-langue")); } } catch (e) { remplissage.err = e.message; } } } finally { cours = false; remplissage.total = 0; dire(); }
+}
+export const retrouver = () => ajouterGens(Object.values(lire("artistesAudius", {})));
