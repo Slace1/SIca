@@ -9,8 +9,8 @@ if not exist serveur\node_modules (pushd serveur & call npm install --no-fund --
 if not exist serveur\node_modules goto rate
 call npm run build || goto rate
 if exist serveur\donnees\musique-ok.txt goto servir
-echo Une deuxieme fenetre va chercher trente morceaux sur Audius.
-start "SICA - musique" cmd /c "timeout /t 6 >nul & cd serveur & call npm run musique -- --audius 30 && (echo ok> donnees\musique-ok.txt) & echo Recharger la page de SICA pour voir les morceaux. & pause"
+echo Une deuxieme fenetre va chercher soixante morceaux, electro et hard, sur Audius.
+start "SICA - musique" cmd /c "timeout /t 6 >nul & cd serveur & call npm run musique -- --audius 60 && (echo ok> donnees\musique-ok.txt) & echo Recharger la page de SICA pour voir les morceaux. & pause"
 :servir
 start "" cmd /c "timeout /t 4 >nul & start http://localhost:8090"
 cd serveur

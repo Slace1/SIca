@@ -34,7 +34,8 @@ function detendre(e) {
     m = Math.sqrt(m / (n || 1)) || 1; for (let i = 0; i < n; i++) y[i] = Math.min(6, y[i] / m); return y;
 }
 const lire = (t, p) => { const i = Math.floor(p), f = p - i; return i < 0 || i + 1 >= t.length ? 0 : t[i] * (1 - f) + t[i + 1] * f; };
-export function tempoDepuis(A, genre) {
+// plage : ce que l'on sait déjà du style (« hardstyle » → 140 à 180). Elle départage un tempo et sa moitié, elle ne force rien.
+export function tempoDepuis(A, plage) {
     const { tot, bas, ips } = A, n = tot.length; if (n < ips * 3) return { bpm: 120, sur: 0, debut: 0 };
     // 1. autocorrélation : à quel intervalle le morceau se ressemble-t-il ?
     const LM = Math.min(n - 1, Math.floor(ips * 4.2)), ac = new Float32Array(LM + 1), melange = new Float32Array(n); for (let i = 0; i < n; i++) melange[i] = tot[i] + .8 * bas[i];
@@ -42,7 +43,7 @@ export function tempoDepuis(A, genre) {
     for (let l = 0; l <= LM; l++) { let s = 0; for (let i = l; i < n; i++) s += melange[i] * melange[i - l]; ac[l] = s / (n - l); }
     const z = ac[0] || 1; for (let l = 0; l <= LM; l++) ac[l] /= z;
     // 2. chaque tempo candidat est noté sur ses multiples, avec une préférence douce pour 90 à 150
-    const note = (b) => { const l = ips * 60 / b; let s = 0, p = 0; for (const [k, w] of [[1, 1], [2, 1], [3, .5], [4, 1.1], [.5, .35], [1.5, -.25]]) { if (l * k > LM) continue; s += w * lire(ac, l * k); p += Math.abs(w); } return s / p * Math.exp(-.5 * (Math.log2(b / 122) / .62) ** 2); };
+    const note = (b) => { const l = ips * 60 / b; let s = 0, p = 0; for (const [k, w] of [[1, 1], [2, 1], [3, .5], [4, 1.1], [.5, .35], [1.5, -.25]]) { if (l * k > LM) continue; s += w * lire(ac, l * k); p += Math.abs(w); } return s / p * (plage && b >= plage[0] && b <= plage[1] ? 1.4 : Math.exp(-.5 * (Math.log2(b / 122) / .62) ** 2)); };
     const cand = []; for (let b = 60; b <= 190; b += .25) cand.push([b, note(b)]);
     const pics = cand.filter(([, v], i) => v > (cand[i - 1]?.[1] ?? -9) && v >= (cand[i + 1]?.[1] ?? -9)).sort((x, y) => y[1] - x[1]).slice(0, 7);
     // un bon tempo explique toutes les attaques : elles tombent sur sa grille de doubles-croches, et surtout sur ses temps
@@ -146,9 +147,9 @@ export function passageFort(forme, duree, bpm, un = 0, mesures = 8) {
 
 const egaliser = (x) => { let s = 0; for (const v of x) s += v * v; const g = .12 / (Math.sqrt(s / (x.length || 1)) + 1e-6), y = new Float32Array(x.length); for (let i = 0; i < y.length; i++) y[i] = x[i] * g; return y; };
 // Tout à la fois, pour un son décodé : canaux = [Float32Array, Float32Array?]
-export async function analyser(canaux, sr, dire = () => { }) {
+export async function analyser(canaux, sr, dire = () => { }, plage = null) {
     const duree = canaux[0].length / sr, k = Math.max(1, Math.round(sr / 22050)), x = egaliser(reduire(canaux, k)), s2 = sr / k; dire(.1); await souffle();
-    const A = await attaques(x, s2); dire(.4); const t = tempoDepuis(A); const y = reduire([x], 2); dire(.5); await souffle();
+    const A = await attaques(x, s2); dire(.4); const t = tempoDepuis(A, plage); const y = reduire([x], 2); dire(.5); await souffle();
     const H = await chromas(y, s2 / 2), cle = cleDepuis(H); dire(.65); const m = mesureDepuis(A, H, t), { forme, niveau } = silhouette(canaux, sr), mel = await melodieDominante(y, s2 / 2); dire(.9); const v = await mesures(x, s2, A, H, mel.force), pr = presencesDepuis(v); dire(1);
     return { duree, bpm: Math.round(t.bpm * 100) / 100, surTempo: t.sur, un: m.un, cle: { tonique: cle.tonique, mineur: cle.mineur }, surCle: cle.sur, autreCle: cle.autre, accords: accordsDepuis(H, t.bpm, m.un, duree, cle), forme, niveau, presences: pr, mesures: v, energie: borne(.5 * (t.sur * .5 + .5) * (Math.min(t.bpm, 180) / 150) + .5 * pr.clarte + 2 * v[2] * .1 - .1), melodie: mel.notes, fort: passageFort(forme, duree, t.bpm, m.un) };
 }

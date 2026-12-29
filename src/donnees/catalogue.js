@@ -6,6 +6,8 @@ export const qui = (id) => (id === "moi" ? moi() : GENS.find((g) => g.id === id)
 // Dès que le serveur a de la vraie musique, les artistes inventés de la démonstration se retirent.
 const vraie = () => { let n = 0; for (const m of M.values()) if (!m.parent && (n += m.serveur ? 1 : m.externe ? 5 / 3 : 0) > 4.9) return true; return false; };
 export const gens = () => [...(vraie() ? [] : GENS), ...gensServeur.values()];
+// Avec qui l'on peut jouer : jamais les artistes d'Audius, ils n'ont pas de compte ici et on ne leur prête aucune boucle.
+export const partenaires = () => { const l = [...gensServeur.values()].filter((g) => !String(g.id).startsWith("au-")); return l.length ? l : GENS; };
 export const ajouterGens = (l) => l.forEach((g) => gensServeur.set(g.id, g));
 export const trouver = (id) => M.get(id);
 export const morceaux = ({ racines = false, brouillons = false } = {}) => ((v) => ordre.map((i) => M.get(i)).filter((m) => m && !(v && m.demo)))(vraie()).filter((m) => (!racines || !m.parent) && (brouillons || !m.brouillon));
